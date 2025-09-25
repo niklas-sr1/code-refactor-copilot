@@ -1,0 +1,206 @@
+{
+  "name": "rename-symbol-copilot",
+  "displayName": "Rename Symbol Copilot",
+  "description": "Exposes rename symbol functionality to AI coding assistants",
+  "version": "0.0.2",
+  "engines": {
+    "vscode": "^1.104.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "languageModelTools": [
+      {
+        "name": "rename_symbol_contextual",
+        "displayName": "Rename Symbol (Contextual)",
+        "toolReferenceName": "rename_contextual",
+        "canBeReferencedInPrompt": true,
+        "userDescription": "Renames a symbol using natural language identification",
+        "modelDescription": "The primary method for AI assistants to rename symbols using natural language identification. Instead of requiring exact coordinates, specify the symbol by name (e.g., 'TestClass', 'myMethod'). Supports disambiguation through symbol type and optional position hints. Use this for 90% of rename scenarios as it's much more natural than coordinate-based approaches.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "filePath": {
+              "type": "string",
+              "description": "Absolute or workspace-relative file path to the file containing the symbol"
+            },
+            "contentRef": {
+              "type": "string",
+              "description": "Optional VS Code content reference (e.g., 'http://_vscodecontentref_/3'). Takes precedence over filePath if provided."
+            },
+            "symbolName": {
+              "type": "string",
+              "description": "Name of the symbol to rename (e.g., 'TestClass', 'myMethod', 'userData')"
+            },
+            "symbolType": {
+              "type": "string",
+              "enum": [
+                "class",
+                "interface",
+                "type",
+                "enum",
+                "function",
+                "method",
+                "constructor",
+                "variable",
+                "parameter",
+                "property",
+                "import",
+                "export"
+              ],
+              "description": "Optional symbol type for disambiguation when multiple symbols have the same name"
+            },
+            "contextLine": {
+              "type": "integer",
+              "description": "Optional 1-based line number hint to help locate the symbol when there are multiple matches"
+            },
+            "characterHint": {
+              "type": "integer",
+              "description": "Optional 0-based character position hint for additional precision"
+            },
+            "newName": {
+              "type": "string",
+              "description": "The new name for the symbol"
+            },
+            "checkOnly": {
+              "type": "boolean",
+              "description": "If true, only check if the symbol can be renamed without performing the actual rename. Default: false"
+            },
+            "showPreview": {
+              "type": "boolean",
+              "description": "If true, show preview of changes without applying them. Returns detailed information about what would be changed. Default: false"
+            }
+          },
+          "required": [
+            "symbolName",
+            "newName"
+          ],
+          "anyOf": [
+            {
+              "required": [
+                "filePath"
+              ]
+            },
+            {
+              "required": [
+                "contentRef"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "name": "rename_symbol_regex",
+        "displayName": "Rename Symbol (Regex)",
+        "toolReferenceName": "rename_regex",
+        "canBeReferencedInPrompt": true,
+        "userDescription": "Renames a symbol using regex pattern matching for maximum precision",
+        "modelDescription": "For maximum precision when contextual identification is insufficient. Use regex to precisely target symbols in complex scenarios. The regex must contain exactly one capture group that identifies the symbol to rename. IMPORTANT: In JSON, escape regex special characters with single backslash (use '\\(' not '\\\\(' for literal parentheses). Examples: '(mySymbol)' for simple matching, 'function\\s+(myFunc)\\(' for function declarations. Useful for disambiguating complex syntax or when multiple symbols have the same name in close proximity.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "filePath": {
+              "type": "string",
+              "description": "Absolute or workspace-relative file path to the file containing the symbol"
+            },
+            "contentRef": {
+              "type": "string",
+              "description": "Optional VS Code content reference. Takes precedence over filePath if provided."
+            },
+            "lineNumber": {
+              "type": "integer",
+              "description": "1-based line number where the symbol is located (use lineNumber OR lineRange, not both)"
+            },
+            "lineRange": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "description": "Alternative to lineNumber: [startLine, endLine] range to search within (1-based, inclusive). Use when exact line number is unknown."
+            },
+            "findRegex": {
+              "type": "string",
+              "description": "Regular expression with exactly one capture group that matches the symbol to rename. Example: 'public (processRequest)\\\\(.*\\\\):'"
+            },
+            "newName": {
+              "type": "string",
+              "description": "The new name for the symbol"
+            },
+            "checkOnly": {
+              "type": "boolean",
+              "description": "If true, only check if the symbol can be renamed without performing the actual rename. Default: false"
+            },
+            "showPreview": {
+              "type": "boolean",
+              "description": "If true, show preview of changes without applying them. Returns detailed information about what would be changed. Default: false"
+            }
+          },
+          "required": [
+            "findRegex",
+            "newName"
+          ],
+          "allOf": [
+            {
+              "anyOf": [
+                {
+                  "required": [
+                    "filePath"
+                  ]
+                },
+                {
+                  "required": [
+                    "contentRef"
+                  ]
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "required": [
+                    "lineNumber"
+                  ]
+                },
+                {
+                  "required": [
+                    "lineRange"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run package",
+    "compile": "webpack",
+    "watch": "webpack --watch",
+    "package": "webpack --mode production --devtool hidden-source-map",
+    "compile-tests": "tsc -p . --outDir out",
+    "watch-tests": "tsc -p . -w --outDir out",
+    "pretest": "npm run compile-tests && npm run compile && npm run lint",
+    "lint": "eslint src",
+    "test": "vscode-test"
+  },
+  "devDependencies": {
+    "@types/vscode": "^1.104.0",
+    "@types/mocha": "^10.0.10",
+    "@types/node": "22.x",
+    "@typescript-eslint/eslint-plugin": "^8.42.0",
+    "@typescript-eslint/parser": "^8.42.0",
+    "eslint": "^9.34.0",
+    "typescript": "^5.9.2",
+    "ts-loader": "^9.5.4",
+    "webpack": "^5.101.3",
+    "webpack-cli": "^6.0.1",
+    "@vscode/test-cli": "^0.0.11",
+    "@vscode/test-electron": "^2.5.2"
+  }
+}
